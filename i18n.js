@@ -21,7 +21,7 @@ window.I18N = {
    "Doesn't like fish."
   ],
   "ear.right.label": "Contacts",
-  "ear.right.text": "Notice on this page",
+  "ear.right.text": "Notice on page 9",
   "date.no": "No. 1",
   "date.place": "Almaty, Kazakhstan",
   "facts.title": "In brief",
@@ -84,7 +84,7 @@ window.I18N = {
   "back": "← Front page",
   "next": "Next story →",
   "index.title": "In this issue",
-  "hint": "Mouse wheel or pinch to zoom in and out. Drag to move the paper.",
+  "hint": "Turn the pages with the arrows, the ← → keys, or by dragging a page by its edge. Scroll to zoom in.",
   "zoom.in": "Zoom in",
   "zoom.out": "Zoom out",
   "zoom.fit": "Whole paper",
@@ -99,7 +99,11 @@ window.I18N = {
   "credits.title": "Photos and engravings",
   "credits.text": "Free images from Openverse and Wikimedia Commons. A program turned them into newspaper halftone, dots and yellow print.",
   "reviews.title": "Reviews",
-  "credits.card": "Where the pictures come from"
+  "credits.card": "Where the pictures come from",
+  "hint.touch": "Swipe to turn pages. Double-tap to zoom in.",
+  "turn.prev": "Previous page",
+  "turn.next": "Next page",
+  "end": "End of the issue"
  },
  "de": {
   "lang.label": "Sprache",
@@ -122,7 +126,7 @@ window.I18N = {
    "Mag keinen Fisch."
   ],
   "ear.right.label": "Kontakte",
-  "ear.right.text": "Hinweis auf dieser Seite",
+  "ear.right.text": "Aushang auf Seite 9",
   "date.no": "Nr. 1",
   "date.place": "Almaty, Kasachstan",
   "facts.title": "Kurzfassung",
@@ -185,7 +189,7 @@ window.I18N = {
   "back": "← Titelseite",
   "next": "Nächste Geschichte →",
   "index.title": "In dieser Ausgabe",
-  "hint": "Mausrad oder Pinch zum Rein- und Rauszoomen. Ziehen zum Verschieben des Papiers.",
+  "hint": "Blättern: Pfeile, Tasten ← → oder eine Seite am Rand ziehen. Mausrad zum Zoomen.",
   "zoom.in": "Vergrößern",
   "zoom.out": "Verkleinern",
   "zoom.fit": "Ganzes Blatt",
@@ -200,7 +204,11 @@ window.I18N = {
   "credits.title": "Fotos und Gravuren",
   "credits.text": "Freie Bilder von Openverse und Wikimedia Commons. Ein Programm verwandelte sie in Zeitungs-Halftöne, Punkte und gelben Druck.",
   "reviews.title": "Rezensionen",
-  "credits.card": "Woher die Bilder stammen"
+  "credits.card": "Woher die Bilder stammen",
+  "hint.touch": "Wischen zum Blättern. Doppeltippen zum Zoomen.",
+  "turn.prev": "Vorherige Seite",
+  "turn.next": "Nächste Seite",
+  "end": "Ende der Ausgabe"
  },
  "ru": {
   "lang.label": "Язык",
@@ -223,7 +231,7 @@ window.I18N = {
    "Не любит рыбу."
   ],
   "ear.right.label": "Контакты",
-  "ear.right.text": "Объявление на этой полосе",
+  "ear.right.text": "Объявление на стр. 9",
   "date.no": "№ 1",
   "date.place": "Алматы, Казахстан",
   "facts.title": "Коротко",
@@ -286,7 +294,7 @@ window.I18N = {
   "back": "← На первую полосу",
   "next": "Следующая статья →",
   "index.title": "В номере",
-  "hint": "Колесо мыши или щипок — приблизить и отдалить. Тяните, чтобы двигать газету.",
+  "hint": "Листайте стрелками, клавишами ← → или потяните страницу за край. Колесо мыши — приблизить.",
   "zoom.in": "Приблизить",
   "zoom.out": "Отдалить",
   "zoom.fit": "Вся газета",
@@ -301,7 +309,11 @@ window.I18N = {
   "credits.title": "Фото и гравюры",
   "credits.text": "Свободные изображения с Openverse и Wikimedia Commons. В газетный растр, точки и жёлтую печать их перевела программа.",
   "reviews.title": "Отзывы",
-  "credits.card": "Откуда картинки"
+  "credits.card": "Откуда картинки",
+  "hint.touch": "Листайте пальцем. Двойное касание — приблизить.",
+  "turn.prev": "Предыдущая страница",
+  "turn.next": "Следующая страница",
+  "end": "Конец номера"
  },
  "es": {
   "lang.label": "Idioma",
@@ -324,7 +336,7 @@ window.I18N = {
    "No le gusta el pescado."
   ],
   "ear.right.label": "Contactos",
-  "ear.right.text": "Aviso en esta página",
+  "ear.right.text": "Anuncio en la pág. 9",
   "date.no": "N.º 1",
   "date.place": "Almaty, Kazajistán",
   "facts.title": "En breve",
@@ -387,7 +399,7 @@ window.I18N = {
   "back": "← Portada",
   "next": "Siguiente historia →",
   "index.title": "En este número",
-  "hint": "Rueda del ratón o pellizca para acercar/alejar. Arrastra para mover el papel.",
+  "hint": "Pasa las páginas con las flechas, las teclas ← → o arrastrando una página por el borde. Rueda del ratón para acercar.",
   "zoom.in": "Acercar",
   "zoom.out": "Alejar",
   "zoom.fit": "Página completa",
@@ -402,7 +414,11 @@ window.I18N = {
   "credits.title": "Fotos y grabados",
   "credits.text": "Imágenes libres de Openverse y Wikimedia Commons. Un programa las convirtió en semitonos, puntos y tinta amarilla de periódico.",
   "reviews.title": "Reseñas",
-  "credits.card": "De dónde provienen las imágenes"
+  "credits.card": "De dónde provienen las imágenes",
+  "hint.touch": "Desliza para pasar página. Doble toque para acercar.",
+  "turn.prev": "Página anterior",
+  "turn.next": "Página siguiente",
+  "end": "Fin del número"
  },
  "zh": {
   "lang.label": "语言",
@@ -425,7 +441,7 @@ window.I18N = {
    "不喜欢鱼。"
   ],
   "ear.right.label": "联系方式",
-  "ear.right.text": "本页提示",
+  "ear.right.text": "启事在第9版",
   "date.no": "第1号",
   "date.place": "哈萨克斯坦，阿拉木图",
   "facts.title": "简要",
@@ -488,7 +504,7 @@ window.I18N = {
   "back": "← 首页",
   "next": "下一篇 →",
   "index.title": "本期内容",
-  "hint": "使用鼠标滚轮或捏合放大缩小。拖动移动报纸。",
+  "hint": "用箭头、← → 键或拖动页面边缘翻页。滚动鼠标滚轮可放大。",
   "zoom.in": "放大",
   "zoom.out": "缩小",
   "zoom.fit": "整页",
@@ -503,7 +519,11 @@ window.I18N = {
   "credits.title": "照片与版画",
   "credits.text": "来自 Openverse 和 Wikimedia Commons 的免费图片。程序将其转换为报纸半色调、点状和黄色印刷。",
   "reviews.title": "评论",
-  "credits.card": "图片来源说明"
+  "credits.card": "图片来源说明",
+  "hint.touch": "滑动翻页，双击放大。",
+  "turn.prev": "上一页",
+  "turn.next": "下一页",
+  "end": "本期完"
  }
 };
 window.CREDITS = [{"file": "lead-horse", "title": "Camargue horse", "creator": "Wolfgang Staudt", "license": "by 2.0", "page": "https://www.flickr.com/photos/53074617@N00/2434405362"}, {"file": "horses-main", "title": "Thoroughbreds KY", "creator": "Just chaos", "license": "by 2.0", "page": "https://www.flickr.com/photos/7326810@N08/3601958685"}, {"file": "horse-head", "title": "Horse", "creator": "tasweertaker", "license": "by 2.0", "page": "https://www.flickr.com/photos/44442807@N07/4084275497"}, {"file": "hoof", "title": "Farriery, A&P Show 2010, Manfeild", "creator": "Interstellar Simian", "license": "by-sa 2.0", "page": "https://www.flickr.com/photos/25501510@N07/5153946276"}, {"file": "coffee", "title": "Free barista pouring coffee photo", "creator": null, "license": "cc0 1.0", "page": "https://www.rawpixel.com/image/5926501/photo-image-public-domain-hands-person"}, {"file": "jars", "title": "Rainbow - 2013-055", "creator": "fred_v", "license": "by 2.0", "page": "https://www.flickr.com/photos/8514720@N04/8503846614"}, {"file": "raspberries", "title": "Raspberries by Virginia Granberry (1831-1921).", "creator": "Swallowtail Garden Seeds", "license": "pdm 1.0", "page": "https://www.flickr.com/photos/97123293@N07/15704299257"}, {"file": "wireframe", "title": "2009-02-18 - Photo-A-Day", "creator": "jking89", "license": "by 2.0", "page": "https://www.flickr.com/photos/28446991@N00/3291408977"}, {"file": "hand-pencil", "title": "Hand holding pencil drawing, education", "creator": null, "license": "cc0 1.0", "page": "https://www.rawpixel.com/image/6516043/image-vintage-public-domain-hand"}, {"file": "brushes", "title": "Paint Brushes Close-Up", "creator": "Tech109", "license": "by 2.0", "page": "https://www.flickr.com/photos/78809678@N00/4687453830"}, {"file": "palette", "title": "Paint, brushes and paint brushes of all kinds", "creator": "juliejordanscott", "license": "by 2.0", "page": "https://www.flickr.com/photos/98609821@N00/4459921519"}, {"file": "kids-cooking", "title": "mixing", "creator": "Tim Pierce", "license": "by 2.0", "page": "https://www.flickr.com/photos/48439369@N00/3371368966"}, {"file": "rafting", "title": "Rafting - River Rouge", "creator": "Ken Curtis", "license": "by-sa 2.0", "page": "https://www.flickr.com/photos/83609650@N00/1860502"}, {"file": "volunteers", "title": "BLM-Utah_San Juan River Event", "creator": "mypubliclands", "license": "by 2.0", "page": "https://www.flickr.com/photos/91981596@N06/52425206221"}, {"file": "litter", "title": "Trash and debris in Bread and Cheese Creek before our spring cleanup on 4/5/14", "creator": "Clean Bread and Cheese Creek", "license": "by 2.0", "page": "https://www.flickr.com/photos/39935127@N05/12909272383"}, {"file": "almaty", "title": "Early morning in Almaty", "creator": "Irene2005", "license": "by 2.0", "page": "https://www.flickr.com/photos/89555776@N00/2575543604"}, {"file": "bg-horse", "title": "A horse", "creator": "Swallowtail Garden Seeds", "license": "pdm 1.0", "page": "https://www.flickr.com/photos/97123293@N07/17608038350"}, {"file": "bg-kettle", "title": "Vintage kettle illustration", "creator": "Free Public Domain Illustrations by rawpixel", "license": "by 2.0", "page": "https://www.flickr.com/photos/153584064@N07/31844042577"}, {"file": "bg-botanical", "title": "February daphne, mezereon, mezereum, spurge laurel, or spurge olive", "creator": "Swallowtail Garden Seeds", "license": "pdm 1.0", "page": "https://www.flickr.com/photos/97123293@N07/28812722952"}, {"file": "bg-hooves", "title": "'Aprumos de cavallo'.", "creator": "Biblioteca Rector Machado y Nuñez", "license": "pdm 1.0", "page": "https://www.flickr.com/photos/37667416@N04/5039012360"}];
