@@ -14,42 +14,171 @@
 <body>
 
 <nav class="bar" aria-label="Sections">
-  <a class="bar-logo" href="#/">The Maya Times</a>
+  <a class="bar-logo" href="#" data-go="top">The Maya Times</a>
   <div class="bar-links" id="barLinks">
-    <a href="#/about" data-p="2" data-i18n="nav.about"></a>
-    <a href="#/horses" data-p="3" data-i18n="nav.horses"></a>
-    <a href="#/cafe" data-p="4" data-i18n="nav.cafe"></a>
-    <a href="#/design" data-p="5" data-i18n="nav.design"></a>
-    <a href="#/art" data-p="6" data-i18n="nav.art"></a>
-    <a href="#/kids" data-p="7" data-i18n="nav.kids"></a>
-    <a href="#/eco" data-p="8" data-i18n="nav.eco"></a>
-    <a href="#/contact" data-p="9" data-i18n="nav.contact"></a>
+    <a href="#/about" data-i18n="nav.about"></a>
+    <a href="#/horses" data-i18n="nav.horses"></a>
+    <a href="#/cafe" data-i18n="nav.cafe"></a>
+    <a href="#/design" data-i18n="nav.design"></a>
+    <a href="#/art" data-i18n="nav.art"></a>
+    <a href="#/kids" data-i18n="nav.kids"></a>
+    <a href="#/eco" data-i18n="nav.eco"></a>
+    <a href="#" data-go="contact" data-i18n="nav.contact"></a>
   </div>
   <div class="bar-tools">
-    <span class="zoom">
+    <span class="zoom" id="zoomTools">
       <button id="zOut" data-i18n-title="zoom.out">−</button><button id="zFit" data-i18n-title="zoom.fit">◻</button><button id="zIn" data-i18n-title="zoom.in">+</button>
     </span>
     <button class="lang" id="langBtn" data-i18n-title="lang.label"><b data-l="en">EN</b><b data-l="de">DE</b><b data-l="ru">RU</b><b data-l="es">ES</b><b data-l="zh">中文</b></button>
   </div>
 </nav>
 
-<!-- the desk with the newspaper on it -->
-<main class="stage" id="stage">
-  <div class="cam" id="cam">
-    <div class="tilt" id="tilt">
-      <div class="book enter" id="book">
-        <div class="edge l" id="edgeL"></div>
-        <div class="edge r" id="edgeR"></div>
-        <!-- leaves are built by app.js: each leaf = two pages (front and back) -->
+<div class="desk" id="desk">
+  <div class="sheet" id="sheet">
+    <div class="crease" aria-hidden="true"></div>
+
+    <!-- yellow prints sit under the clippings -->
+    <img class="yprint" src="img/y-horse.webp" alt="" style="--x:880px; --y:250px; --w:820px; --r:-8deg">
+    <img class="yprint" src="img/y-hooves.webp" alt="" style="--x:-70px; --y:1180px; --w:420px; --r:9deg">
+    <img class="yprint" src="img/y-kettle.webp" alt="" style="--x:560px; --y:1950px; --w:560px; --r:7deg">
+    <img class="yprint" src="img/y-botanical.webp" alt="" style="--x:-80px; --y:2480px; --w:900px; --r:-4deg">
+
+    <header class="mast" id="top">
+      <button class="ear" id="factBtn"><span class="ear-k" data-i18n="ear.left.label"></span><span class="ear-v" id="factText"></span></button>
+      <h1 class="nameplate">The Maya Times</h1>
+      <a class="ear" href="#" data-go="contact"><span class="ear-k" data-i18n="ear.right.label"></span><span class="ear-v" data-i18n="ear.right.text"></span></a>
+      <div class="dateline"><span data-i18n="date.no"></span><span data-i18n="date.place"></span><span id="today"></span></div>
+    </header>
+
+    <section class="front">
+      <h2 class="mega"><span class="swap" id="swap" tabindex="0"><span class="w1" data-i18n="head.a"></span><span class="w2" data-i18n="head.a2"></span></span> <span data-i18n="head.b"></span></h2>
+      <p class="deck" data-i18n="head.deck"></p>
+    </section>
+
+    <div class="row">
+      <article class="card lead" data-topic="horses" style="--w:800px; --r:-2.4deg; --dy:10px">
+        <span class="tape" style="--tx:40px; --tr:-8deg"></span><span class="tape" style="--tx:690px; --tr:6deg"></span>
+        <figure class="ph"><img src="img/ht-lead-horse.webp" alt=""></figure>
+        <div class="kick"><span data-i18n="nav.horses"></span> · <span data-i18n="page"></span> 3</div>
+        <h3 data-i18n="horses.title"></h3>
+        <p data-i18n="horses.card"></p>
+        <span class="more" data-i18n="read"></span>
+      </article>
+
+      <div class="col" style="--w:390px; --mx:-40px">
+        <article class="card torn" data-topic="about" style="--r:3deg; --dy:70px">
+          <figure class="ph"><img src="img/ht-almaty.webp" alt=""></figure>
+          <div class="kick"><span data-i18n="nav.about"></span> · <span data-i18n="page"></span> 2</div>
+          <h3 data-i18n="about.title"></h3>
+          <p data-i18n="about.card"></p>
+          <span class="more" data-i18n="read"></span>
+        </article>
+        <aside class="box likes" style="--r:-2.5deg; --dy:60px">
+          <h4 data-i18n="loves.title"></h4><p data-i18n="loves.text"></p>
+          <h4 data-i18n="hates.title"></h4><p data-i18n="hates.text"></p>
+        </aside>
+      </div>
+
+      <div class="col" style="--w:280px">
+        <aside class="box facts" style="--r:1.8deg; --dy:-10px">
+          <h4 data-i18n="facts.title"></h4>
+          <dl>
+            <dt data-i18n="facts.name.k"></dt><dd data-i18n="facts.name.v"></dd>
+            <dt data-i18n="facts.age.k"></dt><dd data-i18n="facts.age.v"></dd>
+            <dt data-i18n="facts.city.k"></dt><dd data-i18n="facts.city.v"></dd>
+            <dt data-i18n="facts.now.k"></dt><dd data-i18n="facts.now.v"></dd>
+            <dt data-i18n="facts.next.k"></dt><dd data-i18n="facts.next.v"></dd>
+          </dl>
+        </aside>
+        <nav class="box index" style="--r:-2deg; --dy:30px">
+          <h4 data-i18n="index.title"></h4>
+          <ol id="indexList"></ol>
+        </nav>
       </div>
     </div>
-  </div>
-</main>
 
-<button class="turn prev" id="prevBtn" data-i18n-title="turn.prev"><span>←</span></button>
-<button class="turn next" id="nextBtn" data-i18n-title="turn.next"><span>→</span></button>
-<p class="pageno" id="pageno"></p>
-<p class="hint" id="hint"></p>
+    <div class="row">
+      <article class="card" data-topic="cafe" style="--w:440px; --r:2.8deg; --dy:90px">
+        <span class="tape" style="--tx:180px; --tr:-3deg"></span>
+        <figure class="ph"><img src="img/ht-coffee.webp" alt=""></figure>
+        <div class="kick"><span data-i18n="nav.cafe"></span> · <span data-i18n="page"></span> 4</div>
+        <h3 data-i18n="cafe.title"></h3>
+        <p data-i18n="cafe.card"></p>
+        <span class="more" data-i18n="read"></span>
+      </article>
+
+      <article class="card big" data-topic="design" style="--w:620px; --r:-1.6deg; --dy:30px; --mx:-30px">
+        <span class="tape" style="--tx:30px; --tr:-10deg"></span>
+        <figure class="ph"><img src="img/ht-wireframe.webp" alt=""></figure>
+        <img class="insert" src="img/st-hand.webp" alt="" style="--ix:360px; --iy:-60px; --iw:240px">
+        <div class="kick"><span data-i18n="nav.design"></span> · <span data-i18n="page"></span> 5</div>
+        <h3 data-i18n="design.title"></h3>
+        <p data-i18n="design.card"></p>
+        <span class="more" data-i18n="read"></span>
+      </article>
+
+      <article class="card torn" data-topic="art" style="--w:400px; --r:3.4deg; --dy:120px; --mx:-30px">
+        <figure class="ph"><img src="img/ht-brushes.webp" alt=""></figure>
+        <div class="kick"><span data-i18n="nav.art"></span> · <span data-i18n="page"></span> 6</div>
+        <h3 data-i18n="art.title"></h3>
+        <p data-i18n="art.card"></p>
+        <span class="more" data-i18n="read"></span>
+      </article>
+    </div>
+
+    <div class="row">
+      <article class="card torn" data-topic="kids" style="--w:430px; --r:-3deg; --dy:60px">
+        <figure class="ph"><img src="img/ht-kids.webp" alt=""></figure>
+        <div class="kick"><span data-i18n="nav.kids"></span> · <span data-i18n="page"></span> 7</div>
+        <h3 data-i18n="kids.title"></h3>
+        <p data-i18n="kids.card"></p>
+        <span class="more" data-i18n="read"></span>
+      </article>
+
+      <article class="card" data-topic="eco" style="--w:560px; --r:1.8deg; --dy:150px; --mx:-20px">
+        <span class="tape" style="--tx:220px; --tr:4deg"></span>
+        <figure class="ph"><img src="img/ht-rafting.webp" alt=""></figure>
+        <div class="kick"><span data-i18n="nav.eco"></span> · <span data-i18n="page"></span> 8</div>
+        <h3 data-i18n="eco.title"></h3>
+        <p data-i18n="eco.card"></p>
+        <span class="more" data-i18n="read"></span>
+      </article>
+
+      <!-- contacts: pinned tear-off notice -->
+      <section class="flyer" id="contact" style="--w:470px; --r:-3deg; --dy:40px">
+        <span class="pin"></span>
+        <h3 class="flyer-title" data-i18n="contact.title"></h3>
+        <figure class="ph"><img src="img/ht-horse-head.webp" alt=""></figure>
+        <p class="flyer-text" data-i18n="contact.text"></p>
+        <div class="tabs" id="tabs">
+          <a class="tab" target="_blank" rel="noopener" href="mailto:maya@example.com" data-key="tab.email" data-value="maya@example.com"></a>
+          <a class="tab" target="_blank" rel="noopener" href="https://t.me/username" data-key="tab.telegram" data-value="@username"></a>
+          <a class="tab" target="_blank" rel="noopener" href="https://instagram.com/username" data-key="tab.instagram" data-value="@username"></a>
+          <a class="tab" target="_blank" rel="noopener" href="https://wa.me/77000000000" data-key="tab.whatsapp" data-value="+7 700 000 00 00"></a>
+          <a class="tab" target="_blank" rel="noopener" href="https://behance.net/username" data-key="tab.behance" data-value="behance/username"></a>
+        </div>
+      </section>
+    </div>
+
+    <footer class="foot">
+      <span>The Maya Times · <span data-i18n="date.no"></span></span>
+      <a href="#/credits" data-i18n="credits.link"></a>
+    </footer>
+  </div>
+</div>
+
+<p class="hint" id="hint" data-i18n="hint"></p>
+
+<!-- the opened newspaper -->
+<div class="reader" id="reader" hidden>
+  <div class="book" id="book">
+    <div class="rpage" id="rpage"><div class="rinner" id="rinner"></div></div>
+    <div class="flap" id="flap">
+      <div class="flap-front" id="flapFront"></div>
+      <div class="flap-back"></div>
+    </div>
+  </div>
+</div>
 
 <script src="i18n.js"></script>
 <script src="app.js"></script>
