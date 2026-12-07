@@ -1,0 +1,344 @@
+/* THE MAYA TIMES (v3) — the page as a map + pages that open like a newspaper */
+{
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* ---------------- language ---------------- */
+  const LANGS = ['en', 'de', 'ru', 'es', 'zh'];
+  const LOCALE = { en: 'en-GB', de: 'de-DE', ru: 'ru-RU', es: 'es-ES', zh: 'zh-CN' };
+  let lang = null;
+  try { lang = localStorage.getItem('maya-lang'); } catch (e) {}
+  if (!LANGS.includes(lang)) {
+    const nav = (navigator.language || 'en').slice(0, 2);
+    lang = LANGS.includes(nav) ? nav : 'en';
+  }
+  const t = (k) => (I18N[lang] && I18N[lang][k]) ?? I18N.en[k] ?? '';
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* topics: what each opened page shows. To add more photos or reviews later, add them here / in i18n. */
+  const TOPICS = {
+    about:  { page: 2, hero: 'ht-almaty',   more: [],                yprint: 'y-botanical', paras: ['about.p1', 'about.p2'], extra: 'facts' },
+    horses: { page: 3, hero: 'ht-horses',   more: ['ht-lead-horse'], insert: 'st-hoof',  yprint: 'y-hooves',  paras: ['horses.p1', 'horses.p2'] },
+    cafe:   { page: 4, hero: 'ht-coffee',   more: [],                insert: 'st-jars',  yprint: 'y-kettle',  paras: ['cafe.p1', 'cafe.p2'] },
+    design: { page: 5, hero: 'ht-wireframe', more: [],               insert: 'st-hand',  yprint: 'y-botanical', paras: ['design.p1', 'design.p2'] },
+    art:    { page: 6, hero: 'ht-brushes',  more: [],                yprint: 'y-horse',   paras: ['art.p1', 'art.p2', 'art.p3'] },
+    kids:   { page: 7, hero: 'ht-kids',     more: [],                yprint: 'y-kettle',  paras: ['kids.p1', 'kids.p2'] },
+    eco:    { page: 8, hero: 'ht-rafting',  more: ['ht-volunteers'], yprint: 'y-botanical', paras: ['eco.p1', 'eco.p2'] },
+  };
+  const ORDER = Object.keys(TOPICS);
+
+  function loadChineseFonts() {
+    if ($('#zh-fonts')) return;
+    const l = document.createElement('link');
+    l.id = 'zh-fonts'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&display=swap';
+    document.head.appendChild(l);
+  }
+
+  let factIndex = 0;
+  const renderFact = () => { const f = t('facts'); $('#factText').textContent = f[factIndex % f.length]; };
+
+  function applyLang() {
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
+    document.body.classList.toggle('zh', lang === 'zh');
+    document.body.classList.toggle('ru', lang === 'ru');
+    if (lang === 'zh') loadChineseFonts();
+    $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    $$('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
+    $$('#langBtn b').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+    $('#today').textContent = new Intl.DateTimeFormat(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+    $$('.tab').forEach(a => {
+      a.innerHTML = '<span class="t"><b></b><small></small></span>';
+      a.querySelector('b').textContent = t(a.dataset.key);
+      a.querySelector('small').textContent = a.dataset.value;
+    });
+    $('#indexList').innerHTML = ORDER.map(k =>
+      `<li><a href="#/${k}"><span>${esc(t('nav.' + k))}</span><b>${TOPICS[k].page}</b></a></li>`).join('');
+    renderFact();
+    if (current) renderPage(current);
+    requestAnimationFrame(() => clampView(true));
+  }
+
+  $('#langBtn').addEventListener('click', () => {
+    lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+    try { localStorage.setItem('maya-lang', lang); } catch (e) {}
+    applyLang();
+  });
+  $('#factBtn').addEventListener('click', () => { factIndex++; renderFact(); });
+  const swap = $('#swap');
+  swap.addEventListener('touchend', () => swap.classList.toggle('alt'));
+
+  /* torn paper edges */
+  function tornPolygon(teeth) {
+    const j = (m) => (Math.random() * m).toFixed(2), p = [];
+    for (let i = 0; i <= teeth; i++) p.push(`${(i / teeth * 100).toFixed(2)}% ${j(1.6)}%`);
+    for (let i = 0; i <= teeth; i++) p.push(`${(100 - j(1.8)).toFixed(2)}% ${(i / teeth * 100).toFixed(2)}%`);
+    for (let i = teeth; i >= 0; i--) p.push(`${(i / teeth * 100).toFixed(2)}% ${(100 - j(1.6)).toFixed(2)}%`);
+    for (let i = teeth; i >= 0; i--) p.push(`${j(1.8)}% ${(i / teeth * 100).toFixed(2)}%`);
+    return `polygon(${p.join(',')})`;
+  }
+  $$('.card.torn').forEach(el => { el.style.clipPath = tornPolygon(46); });
+
+  /* ---------------- the page as a map ---------------- */
+  const desk = $('#desk'), sheet = $('#sheet');
+  let s = 1, tx = 0, ty = 0, anim = null;
+  const MAXS = 2.6;
+  const vw = () => desk.clientWidth, vh = () => desk.clientHeight;
+  const sw = () => sheet.offsetWidth, sh = () => sheet.offsetHeight;
+  const fitWhole = () => Math.min((vw() - 40) / sw(), (vh() - 40) / sh());
+  const fitWidth = () => Math.min(1, (vw() - (vw() < 700 ? 16 : 60)) / sw());
+  const minS = () => Math.min(fitWhole(), fitWidth()) * 0.9;
+
+  function draw() { sheet.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${s})`; }
+  function clampView(redraw) {
+    s = Math.min(MAXS, Math.max(minS(), s));
+    const W = sw() * s, H = sh() * s, m = 60;
+    tx = W <= vw() ? (vw() - W) / 2 : Math.min(m, Math.max(vw() - W - m, tx));
+    ty = H <= vh() ? (vh() - H) / 2 : Math.min(m, Math.max(vh() - H - m, ty));
+    if (redraw !== false) draw();
+  }
+  function zoomAt(px, py, ns) {
+    ns = Math.min(MAXS, Math.max(minS(), ns));
+    tx = px - (px - tx) * (ns / s); ty = py - (py - ty) * (ns / s); s = ns; clampView();
+  }
+  function animateTo(ns, ntx, nty, ms = 650) {
+    cancelAnimationFrame(anim);
+    const s0 = s, x0 = tx, y0 = ty, t0 = performance.now();
+    const ease = (k) => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms), e = ease(k);
+      s = s0 + (ns - s0) * e; tx = x0 + (ntx - x0) * e; ty = y0 + (nty - y0) * e;
+      draw();
+      if (k < 1) anim = requestAnimationFrame(step); else clampView();
+    };
+    anim = requestAnimationFrame(step);
+  }
+  function zoomBy(f) {
+    const ns = Math.min(MAXS, Math.max(minS(), s * f)), cx = vw() / 2, cy = vh() / 2;
+    animateTo(ns, cx - (cx - tx) * (ns / s), cy - (cy - ty) * (ns / s), 350);
+  }
+  // position of an element inside the sheet (unscaled)
+  function sheetBox(el) {
+    const r = el.getBoundingClientRect(), d = desk.getBoundingClientRect();
+    return { x: (r.left - d.left - tx) / s, y: (r.top - d.top - ty) / s, w: r.width / s, h: r.height / s };
+  }
+  function flyTo(el, pad = 60) {
+    const b = sheetBox(el);
+    const ns = Math.min(1.3, Math.max(minS(), Math.min(vw() / (b.w + pad * 2), vh() / (b.h + pad * 2))));
+    animateTo(ns, vw() / 2 - (b.x + b.w / 2) * ns, vh() / 2 - (b.y + b.h / 2) * ns);
+  }
+  function home(animated) {
+    const ns = fitWidth(), ntx = (vw() - sw() * ns) / 2, nty = vw() < 700 ? 8 : 24;
+    if (animated) animateTo(ns, ntx, nty); else { s = ns; tx = ntx; ty = nty; clampView(); }
+  }
+
+  // wheel = zoom towards the cursor (like a map)
+  desk.addEventListener('wheel', (e) => {
+    e.preventDefault(); cancelAnimationFrame(anim); hideHint();
+    const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    const r = desk.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, s * Math.exp(-d * (e.ctrlKey ? 0.01 : 0.0016)));
+  }, { passive: false });
+
+  // drag to move, two fingers to pinch
+  const pts = new Map();
+  let dragStart = null, moved = false, pinch = null;
+  desk.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    cancelAnimationFrame(anim);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { dragStart = { x: e.clientX, y: e.clientY, tx, ty }; moved = false; }
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()], r = desk.getBoundingClientRect();
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s, tx, ty, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+      moved = true;
+    }
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()], r = desk.getBoundingClientRect();
+      const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      const ns = Math.min(MAXS, Math.max(minS(), pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+      tx = mx - (pinch.mx - pinch.tx) * (ns / pinch.s); ty = my - (pinch.my - pinch.ty) * (ns / pinch.s); s = ns;
+      clampView(); hideHint(); return;
+    }
+    if (!dragStart) return;
+    const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+    if (!moved && Math.hypot(dx, dy) > 6) { moved = true; desk.classList.add('dragging'); hideHint(); }
+    if (moved) { tx = dragStart.tx + dx; ty = dragStart.ty + dy; clampView(); }
+  });
+  const endPtr = (e) => {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (pts.size === 0) { dragStart = null; desk.classList.remove('dragging'); setTimeout(() => { moved = false; }, 0); }
+    else if (pts.size === 1) { const p = [...pts.values()][0]; dragStart = { x: p.x, y: p.y, tx, ty }; }
+  };
+  window.addEventListener('pointerup', endPtr);
+  window.addEventListener('pointercancel', endPtr);
+  // a drag must not count as a click on a clipping
+  desk.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+  desk.addEventListener('dblclick', (e) => {
+    if (e.target.closest('.card, .tab, a, button')) return;
+    const r = desk.getBoundingClientRect(), ns = Math.min(MAXS, s * 1.8);
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    animateTo(ns, px - (px - tx) * (ns / s), py - (py - ty) * (ns / s), 400);
+  });
+  $('#zIn').addEventListener('click', () => zoomBy(1.4));
+  $('#zOut').addEventListener('click', () => zoomBy(1 / 1.4));
+  $('#zFit').addEventListener('click', () => {
+    const ns = fitWhole(); animateTo(ns, (vw() - sw() * ns) / 2, (vh() - sh() * ns) / 2);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (!$('#reader').hidden) { if (e.key === 'Escape') closeToFront(); return; }
+    const k = e.key, step = 90;
+    if (k === '+' || k === '=') zoomBy(1.3);
+    else if (k === '-') zoomBy(1 / 1.3);
+    else if (k.startsWith('Arrow')) {
+      e.preventDefault();
+      tx += k === 'ArrowLeft' ? step : k === 'ArrowRight' ? -step : 0;
+      ty += k === 'ArrowUp' ? step : k === 'ArrowDown' ? -step : 0;
+      clampView();
+    }
+  });
+
+  // narrow page on phones
+  function layout() {
+    const narrow = window.innerWidth < 700;
+    if (sheet.classList.contains('narrow') !== narrow) { sheet.classList.toggle('narrow', narrow); home(false); }
+    else clampView();
+  }
+  window.addEventListener('resize', layout);
+
+  // first-visit hint
+  const hint = $('#hint');
+  function hideHint() { hint.classList.add('gone'); }
+  setTimeout(hideHint, 7000);
+
+  // links that move the camera
+  $$('[data-go]').forEach(a => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!$('#reader').hidden) closeToFront();
+    const go = a.dataset.go;
+    setTimeout(() => go === 'top' ? home(true) : flyTo($('#' + go)), $('#reader').hidden ? 0 : 700);
+  }));
+
+  // clippings open their page
+  $$('.card[data-topic]').forEach(c => c.addEventListener('click', () => { location.hash = '#/' + c.dataset.topic; }));
+
+  // tear-off strips
+  $('#tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.tab'); if (!tab) return;
+    tab.classList.add('torn'); setTimeout(() => tab.classList.remove('torn'), 5000);
+  });
+
+  /* ---------------- the opened page ---------------- */
+  const reader = $('#reader'), book = $('#book'), flap = $('#flap'), rpage = $('#rpage'), rinner = $('#rinner');
+  let current = null, busy = false;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const img = (n) => `img/${n}.webp`;
+
+  function renderPage(key) {
+    if (key === 'credits') return renderCredits();
+    const T = TOPICS[key], i = ORDER.indexOf(key), next = ORDER[(i + 1) % ORDER.length];
+    const reviews = t(key + '.reviews');
+    let h = `<div class="a-strip"><span class="a-plate">The Maya Times</span><span class="a-sec">${esc(t('nav.' + key))} · ${esc(t('page'))} ${T.page}</span><button class="a-back" data-close>${esc(t('back'))}</button></div>`;
+    h += `<h1 class="a-head">${esc(t(key + '.title'))}</h1><p class="a-deck">${esc(t(key + '.card'))}</p>`;
+    h += `<div class="a-grid"><img class="a-yprint" src="${img(T.yprint)}" alt="">`;
+    h += `<figure class="a-photo"><span class="tape" style="--tr:-4deg"></span><img src="${img(T.hero)}" alt=""><figcaption class="a-cap">${esc(t(key + '.caption'))}</figcaption></figure>`;
+    h += `<div class="a-text">${T.paras.map(p => `<p>${esc(t(p))}</p>`).join('')}`;
+    if (T.extra === 'facts') {
+      h += `<p><b>${esc(t('loves.title'))}:</b> ${esc(t('loves.text'))}</p><p><b>${esc(t('hates.title'))}:</b> ${esc(t('hates.text'))}</p>`;
+    }
+    if (T.insert) h += `<img class="a-insert" src="${img(T.insert)}" alt="">`;
+    h += `</div></div>`;
+    if (T.more.length) h += `<div class="a-more">${T.more.map(m => `<figure class="a-photo"><img src="${img(m)}" alt=""></figure>`).join('')}</div>`;
+    if (Array.isArray(reviews) && reviews.length) {
+      h += `<section class="a-reviews"><h3>${esc(t('reviews.title'))}</h3>${reviews.map(r => `<blockquote>${esc(r.text)}<cite>${esc(r.who)}</cite></blockquote>`).join('')}</section>`;
+    }
+    h += `<div class="a-foot"><button data-close>${esc(t('back'))}</button><button data-next="${next}">${esc(t('nav.' + next))} →</button></div>`;
+    rinner.innerHTML = h;
+  }
+  function renderCredits() {
+    const list = (window.CREDITS || []).map(c =>
+      `<li>${esc(c.title)} — ${esc(c.creator || '?')}, ${esc(c.license.toUpperCase())}. <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.page)}</a></li>`).join('');
+    rinner.innerHTML = `<div class="a-strip"><span class="a-plate">The Maya Times</span><span class="a-sec">${esc(t('credits.link'))}</span><button class="a-back" data-close>${esc(t('back'))}</button></div>
+      <h1 class="a-head">${esc(t('credits.title'))}</h1><p class="a-deck">${esc(t('credits.text'))}</p><ol class="credits">${list}</ol>
+      <div class="a-foot"><button data-close>${esc(t('back'))}</button><span></span></div>`;
+  }
+  rinner.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-close]'), n = e.target.closest('[data-next]');
+    if (c) closeToFront();
+    if (n) { location.hash = '#/' + n.dataset.next; }
+  });
+
+  function flapFront(key) {
+    const T = TOPICS[key];
+    $('#flapFront').innerHTML = `${T ? `<img src="${img(T.yprint)}" alt="">` : ''}<div class="fp-plate">The Maya Times</div><div class="fp-rule"></div>
+      <div class="fp-title">${esc(T ? t('nav.' + key) : t('credits.link'))}</div><div class="fp-page">${T ? esc(t('page')) + ' ' + T.page : ''}</div>`;
+  }
+
+  // transform that puts the full-screen book over a clipping on the page
+  function fromRect(key) {
+    const card = $(`.card[data-topic="${key}"]`);
+    let r = card && card.getBoundingClientRect();
+    const W = window.innerWidth, H = window.innerHeight - 52;
+    if (!r || r.width < 40 || r.bottom < 60 || r.top > window.innerHeight || r.right < 0 || r.left > W) {
+      r = { left: W * 0.35, top: H * 0.35 + 52, width: W * 0.3, height: H * 0.3 };
+    }
+    return `translate(${r.left}px,${r.top - 52}px) scale(${r.width / W},${r.height / H})`;
+  }
+
+  function openPage(key) {
+    if (busy) return;
+    const switching = current && !reader.hidden;
+    current = key; renderPage(key); rpage.scrollTop = 0;
+    $$('#barLinks a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + key));
+    if (switching) return;
+    hideHint();
+    reader.hidden = false; flapFront(key);
+    if (reduce) { flap.style.display = 'none'; return; }
+    busy = true;
+    flap.style.display = ''; flap.classList.remove('anim', 'open');
+    book.classList.remove('anim'); book.style.transform = fromRect(key); book.style.opacity = '.4';
+    book.getBoundingClientRect();
+    book.classList.add('anim'); book.style.transform = 'none'; book.style.opacity = '1';
+    setTimeout(() => { flap.classList.add('anim', 'open'); }, 520);
+    setTimeout(() => { flap.style.display = 'none'; busy = false; rpage.focus(); }, 1480);
+  }
+
+  function closeReader() {
+    if (reader.hidden || busy) return;
+    const key = current; current = null;
+    $$('#barLinks a').forEach(a => a.classList.remove('on'));
+    if (reduce) { reader.hidden = true; return; }
+    busy = true;
+    flapFront(key); flap.style.display = ''; flap.classList.add('anim'); flap.getBoundingClientRect();
+    flap.classList.remove('open');
+    setTimeout(() => { book.style.transform = fromRect(key); book.style.opacity = '0'; }, 820);
+    setTimeout(() => { reader.hidden = true; busy = false; book.style.transform = ''; book.style.opacity = ''; }, 1400);
+  }
+  function closeToFront() {
+    if (location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search);
+    closeReader();
+  }
+
+  function route() {
+    const m = location.hash.match(/^#\/(\w+)/);
+    const key = m && (TOPICS[m[1]] || m[1] === 'credits') ? m[1] : null;
+    if (key) {
+      const card = $(`.card[data-topic="${key}"]`);
+      if (reader.hidden && card) flyTo(card, 30);
+      setTimeout(() => openPage(key), reader.hidden && card ? 380 : 0);
+    } else closeReader();
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------------- start ---------------- */
+  applyLang();
+  layout(); home(false);
+  window.addEventListener('load', () => { clampView(); });
+  if (document.fonts) document.fonts.ready.then(() => clampView());
+  route();
+}
