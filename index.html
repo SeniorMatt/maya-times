@@ -11,8 +11,34 @@
 <!-- three fonts only: Old Standard TT bold (headlines), Old Standard TT (body), UnifrakturMaguntia (nameplate) -->
 <link href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:wght@400;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+/* loading screen: inline so it shows before anything else arrives */
+.loader{position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; background:#f6f2e7; color:#1a1816;
+  font-family:"Old Standard TT", Georgia, serif; transition:opacity .45s, visibility .45s}
+.loader.done{opacity:0; visibility:hidden}
+.ld{width:min(440px, 86vw); text-align:center}
+.ld-top{display:flex; justify-content:space-between; padding-bottom:4px; border-bottom:1.5px solid; font-weight:700; font-size:11px; letter-spacing:.16em; text-transform:uppercase}
+.ld-plate{margin:6px 0 2px; font-family:"UnifrakturMaguntia", "Old Standard TT", serif; font-size:clamp(36px, 10.5vw, 58px); line-height:1.1; white-space:nowrap}
+.ld-rule{border-top:4px double; margin-bottom:14px}
+.ld-bar{position:relative; height:20px; border:1.5px solid; padding:2px}
+.ld-fill{height:100%; width:0; transition:width .25s;
+  background:radial-gradient(circle, #1a1816 42%, transparent 46%) 0 0/10px 10px}
+.ld-row{display:flex; justify-content:space-between; margin-top:8px; font-weight:700; font-size:12px; letter-spacing:.14em; text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){ .loader, .ld-fill{transition:none} }
+</style>
 </head>
 <body>
+
+<!-- loading screen: counts the pictures and fonts that are really loaded -->
+<div class="loader" id="loader" role="status" aria-live="polite">
+  <div class="ld">
+    <div class="ld-top"><span>№ 1</span><span id="ldIssue"></span></div>
+    <div class="ld-plate">The Maya Times</div>
+    <div class="ld-rule"></div>
+    <div class="ld-bar"><div class="ld-fill" id="ldFill"></div></div>
+    <div class="ld-row"><span id="ldText"></span><span id="ldPct">0%</span></div>
+  </div>
+</div>
 
 <nav class="bar" aria-label="The Maya Times">
   <a class="bar-logo" href="#">The Maya Times</a>
@@ -144,6 +170,42 @@
   <div class="pinbox-hint" id="pinHint"></div>
 </div>
 
+<script>
+/* loading screen: progress = pictures + fonts loaded; never longer than 10 s */
+(() => {
+  const T = { ru: ['Печатаем номер…', 'Специальный выпуск'], en: ['Printing the issue…', 'Special edition'],
+    de: ['Die Ausgabe wird gedruckt…', 'Sonderausgabe'], es: ['Imprimiendo el número…', 'Edición especial'], zh: ['正在印刷本期…', '特刊'] };
+  let l = null; try { l = localStorage.getItem('maya-lang'); } catch (e) {}
+  if (!T[l]) l = T[(navigator.language || 'en').slice(0, 2)] ? (navigator.language || 'en').slice(0, 2) : 'en';
+  document.getElementById('ldText').textContent = T[l][0];
+  document.getElementById('ldIssue').textContent = T[l][1];
+  const loader = document.getElementById('loader'), fill = document.getElementById('ldFill'), pct = document.getElementById('ldPct');
+  const t0 = performance.now();
+  const imgs = [...document.images];
+  let done = 0, fontsOk = false, finished = false;
+  const total = imgs.length + 1;
+  function finish() {
+    if (finished) return; finished = true;
+    fill.style.width = '100%'; pct.textContent = '100%';
+    // already cached: no flash of a loading screen at all
+    if (performance.now() - t0 < 200) loader.style.transition = 'none';
+    setTimeout(() => { loader.classList.add('done'); setTimeout(() => loader.remove(), 600); }, performance.now() - t0 < 200 ? 0 : 250);
+  }
+  function step() {
+    const k = (done + (fontsOk ? 1 : 0)) / total;
+    fill.style.width = Math.round(k * 100) + '%'; pct.textContent = Math.round(k * 100) + '%';
+    if (k >= 1) finish();
+  }
+  imgs.forEach(i => {
+    if (i.complete) { done++; return; }
+    const ok = () => { done++; step(); };
+    i.addEventListener('load', ok, { once: true }); i.addEventListener('error', ok, { once: true });
+  });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fontsOk = true; step(); });
+  step();
+  setTimeout(finish, 10000);
+})();
+</script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
