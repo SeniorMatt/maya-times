@@ -17,7 +17,7 @@
   <a class="bar-logo" href="#" data-go="top">The Maya Times</a>
   <div class="bar-tools">
     <div class="dd pinned" id="pinned" hidden>
-      <button class="dd-btn" id="pinnedBtn" aria-expanded="false"><i class="ydot"></i><span class="lbl" data-i18n="pins.title"></span><b id="pinCount"></b><span class="arr"></span></button>
+      <button class="dd-btn" id="pinnedBtn" aria-expanded="false"><img class="mini-pin" src="img/pin-stuck.webp" alt=""><span class="lbl" data-i18n="pins.title"></span><b id="pinCount"></b><span class="arr"></span></button>
       <ul class="dd-list" id="pinnedList"></ul>
     </div>
     <div class="dd langs" id="langs">
@@ -150,10 +150,11 @@
   </div>
 </div>
 
-<!-- box of yellow pins -->
+<!-- clear plastic box of push pins (3D render printed as halftone, tools/render3d.py) -->
 <div class="pinbox" id="pinbox">
-  <div class="pinbox-k" data-i18n="pins.box"></div>
+  <img class="box-back" src="img/box-back.webp" alt="">
   <div class="pinbox-tray" id="tray"></div>
+  <img class="box-front" src="img/box-front.webp" alt="">
   <div class="pinbox-hint" id="pinHint"></div>
 </div>
 

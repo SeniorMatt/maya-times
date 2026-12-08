@@ -361,7 +361,11 @@
      Take a pin from the box, stick it into anything on the paper. Saved in this browser.
      The "Pinned" plate in the bar lists them and flies you back. Click a stuck pin to take it out. */
   const PIN_MAX = 10;
-  const SLOTS = [[13, 32], [31, 26], [50, 34], [69, 27], [87, 33], [20, 70], [39, 74], [58, 68], [77, 73], [94, 66]];
+  // floor of the box in the picture (from img/pins.json, halved) and where loose pins lie on it (u, v from back-left)
+  const FLOOR = [[27, 130], [203, 68], [253, 156], [77, 218]];
+  const SLOTS = [[.22, .22], [.55, .18], [.82, .3], [.38, .4], [.68, .45], [.2, .6], [.5, .62], [.8, .66], [.33, .82], [.64, .86]];
+  const LOOSE = ['pin-lie-a', 'pin-lie-b', 'pin-lie-c'];
+  const onFloor = ([u, v]) => [0, 1].map(i => FLOOR[0][i] + (FLOOR[1][i] - FLOOR[0][i]) * u + (FLOOR[3][i] - FLOOR[0][i]) * v);
   const pinbox = $('#pinbox'), tray = $('#tray');
   let pins = [];
   try { pins = JSON.parse(localStorage.getItem('maya-pins')) || []; } catch (e) {}
@@ -380,20 +384,23 @@
   function renderPins(fresh) {
     $$('#sheet > .ypin').forEach(p => p.remove());
     pins.forEach(p => {
-      const el = document.createElement('span');
+      const el = document.createElement('img');
+      el.src = 'img/pin-stuck.webp'; el.alt = ''; el.draggable = false;
       el.className = 'ypin' + (p.id === fresh ? ' drop' : '');
       el.dataset.id = p.id; el.title = t('pins.remove');
       el.style.setProperty('--x', p.x + 'px'); el.style.setProperty('--y', p.y + 'px');
       sheet.appendChild(el);
     });
     const left = PIN_MAX - pins.length;
-    tray.innerHTML = SLOTS.slice(0, left).map(([x, y], i) =>
-      `<span class="ypin" style="--x:${x}%; --y:${y}%; --r:${(i * 47) % 40 - 20}deg"></span>`).join('');
+    tray.innerHTML = SLOTS.slice(0, left).map((uv, i) => {
+      const [x, y] = onFloor(uv), n = LOOSE[i % 3];
+      return `<img class="ypin" src="img/${n}.webp" alt="" draggable="false" style="left:${x}px; top:${y}px; width:${n === 'pin-lie-c' ? 47 : 81}px; --r:${(i * 37) % 30 - 15}deg">`;
+    }).join('');
     pinbox.classList.toggle('full', left === 0);
     $('#pinHint').textContent = left ? t('pins.hint') : t('pins.empty');
     $('#pinned').hidden = !pins.length;
     $('#pinCount').textContent = pins.length;
-    $('#pinnedList').innerHTML = pins.map(p => `<li><button data-fly="${p.id}"><i class="ydot"></i><span>${esc(pinLabel(p.t))}</span><small>${esc(pinTag(p.t))}</small></button>` +
+    $('#pinnedList').innerHTML = pins.map(p => `<li><button data-fly="${p.id}"><img class="mini-pin" src="img/pin-stuck.webp" alt=""><span>${esc(pinLabel(p.t))}</span><small>${esc(pinTag(p.t))}</small></button>` +
       `<button class="x" data-unpin="${p.id}" title="${esc(t('pins.remove'))}" aria-label="${esc(t('pins.remove'))}">×</button></li>`).join('');
   }
   const pinEl = (id) => $(`#sheet > .ypin[data-id="${id}"]`);
@@ -409,19 +416,22 @@
   const inside = (el, e) => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
 
   let pdrag = null;
+  // the needle tip sits under the finger: tip is at (12, 184) of the 150×196 picture
+  function placeGhost(g, gw, x, y) { const k = gw / 150; g.style.left = (x - 12 * k) + 'px'; g.style.top = (y - 184 * k) + 'px'; }
   function startPinDrag(e, fromId) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.preventDefault(); e.stopPropagation(); cancelAnimationFrame(anim); hideHint(); closeDDs();
-    const g = document.createElement('span'); g.className = 'ypin ghost'; document.body.appendChild(g);
-    pdrag = { g, fromId, x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId };
-    g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px';
+    const g = document.createElement('img'); g.src = 'img/pin-stuck.webp'; g.className = 'ghost'; document.body.appendChild(g);
+    const gw = Math.max(56, Math.min(140, 100 * s)); g.style.width = gw + 'px';
+    pdrag = { g, gw, fromId, x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId };
+    placeGhost(g, gw, e.clientX, e.clientY);
     if (fromId && pinEl(fromId)) pinEl(fromId).style.visibility = 'hidden';
   }
   tray.addEventListener('pointerdown', (e) => { if (e.target.closest('.ypin')) startPinDrag(e, null); });
   sheet.addEventListener('pointerdown', (e) => { const p = e.target.closest('.ypin'); if (p) startPinDrag(e, p.dataset.id); });
   window.addEventListener('pointermove', (e) => {
     if (!pdrag || e.pointerId !== pdrag.pid) return;
-    pdrag.g.style.left = e.clientX + 'px'; pdrag.g.style.top = e.clientY + 'px';
+    placeGhost(pdrag.g, pdrag.gw, e.clientX, e.clientY);
     if (!pdrag.moved && Math.hypot(e.clientX - pdrag.x, e.clientY - pdrag.y) > 5) pdrag.moved = true;
     pinbox.classList.toggle('over', !!pdrag.fromId && inside(pinbox, e));
     desk.classList.toggle('aiming', !!targetAt(e.clientX, e.clientY));
