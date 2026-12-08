@@ -1,4 +1,4 @@
-/* THE MAYA TIMES (v3) — the page as a map + pages that open like a newspaper */
+/* THE MAYA TIMES (v3.1) — one endless newspaper board + pages that open like a newspaper + yellow pins */
 {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -45,7 +45,9 @@
     if (lang === 'zh') loadChineseFonts();
     $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
-    $$('#langBtn b').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+    $('#langCur').textContent = lang === 'zh' ? '中文' : lang.toUpperCase();
+    $('#langList').innerHTML = LANGS.map(l =>
+      `<li><button data-l="${l}" lang="${l}"${l === lang ? ' class="on"' : ''}>${LNAME[l]}</button></li>`).join('');
     $('#today').textContent = new Intl.DateTimeFormat(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
     $$('.tab').forEach(a => {
       a.innerHTML = '<span class="t"><b></b><small></small></span>';
@@ -55,14 +57,30 @@
     $('#indexList').innerHTML = ORDER.map(k =>
       `<li><a href="#/${k}"><span>${esc(t('nav.' + k))}</span><b>${TOPICS[k].page}</b></a></li>`).join('');
     renderFact();
+    renderPins();
     if (current) renderPage(current);
     requestAnimationFrame(() => clampView(true));
   }
 
-  $('#langBtn').addEventListener('click', () => {
-    lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+  /* drop-down plates in the top bar (languages, pinned) */
+  const LNAME = { en: 'English', de: 'Deutsch', ru: 'Русский', es: 'Español', zh: '中文' };
+  function closeDDs() {
+    $$('.dd.open').forEach(d => { d.classList.remove('open'); d.querySelector('.dd-btn').setAttribute('aria-expanded', 'false'); });
+  }
+  $$('.dd').forEach(dd => {
+    const btn = dd.querySelector('.dd-btn');
+    btn.addEventListener('click', () => {
+      const open = !dd.classList.contains('open');
+      closeDDs();
+      if (open) { dd.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+    });
+  });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.dd')) closeDDs(); });
+  $('#langList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-l]'); if (!b) return;
+    lang = b.dataset.l;
     try { localStorage.setItem('maya-lang', lang); } catch (e) {}
-    applyLang();
+    closeDDs(); applyLang();
   });
   $('#factBtn').addEventListener('click', () => { factIndex++; renderFact(); });
   const swap = $('#swap');
@@ -85,16 +103,14 @@
   const MAXS = 2.6;
   const vw = () => desk.clientWidth, vh = () => desk.clientHeight;
   const sw = () => sheet.offsetWidth, sh = () => sheet.offsetHeight;
-  const fitWhole = () => Math.min((vw() - 40) / sw(), (vh() - 40) / sh());
-  const fitWidth = () => Math.min(1, (vw() - (vw() < 700 ? 16 : 60)) / sw());
-  const minS = () => Math.min(fitWhole(), fitWidth()) * 0.9;
+  // you can zoom out until the paper fills the window, never past its edge: it feels endless
+  const minS = () => Math.max(vw() / sw(), vh() / sh());
 
   function draw() { sheet.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${s})`; }
   function clampView(redraw) {
     s = Math.min(MAXS, Math.max(minS(), s));
-    const W = sw() * s, H = sh() * s, m = 60;
-    tx = W <= vw() ? (vw() - W) / 2 : Math.min(m, Math.max(vw() - W - m, tx));
-    ty = H <= vh() ? (vh() - H) / 2 : Math.min(m, Math.max(vh() - H - m, ty));
+    tx = Math.min(0, Math.max(vw() - sw() * s, tx));
+    ty = Math.min(0, Math.max(vh() - sh() * s, ty));
     if (redraw !== false) draw();
   }
   function zoomAt(px, py, ns) {
@@ -127,8 +143,20 @@
     const ns = Math.min(1.3, Math.max(minS(), Math.min(vw() / (b.w + pad * 2), vh() / (b.h + pad * 2))));
     animateTo(ns, vw() / 2 - (b.x + b.w / 2) * ns, vh() / 2 - (b.y + b.h / 2) * ns);
   }
+  // what is on the paper (ignores rotation, good enough for framing)
+  function contentBox() {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    $$('.item').forEach(el => {
+      x0 = Math.min(x0, el.offsetLeft); y0 = Math.min(y0, el.offsetTop);
+      x1 = Math.max(x1, el.offsetLeft + el.offsetWidth); y1 = Math.max(y1, el.offsetTop + el.offsetHeight);
+    });
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  // start: the nameplate and the big headline in the middle, the rest peeking around
   function home(animated) {
-    const ns = fitWidth(), ntx = (vw() - sw() * ns) / 2, nty = vw() < 700 ? 8 : 24;
+    const m = $('#top');
+    const ns = Math.min(1, Math.max(minS(), vw() / 1900));
+    const ntx = vw() / 2 - (m.offsetLeft + m.offsetWidth / 2) * ns, nty = 22 - (m.offsetTop - 20) * ns;
     if (animated) animateTo(ns, ntx, nty); else { s = ns; tx = ntx; ty = nty; clampView(); }
   }
 
@@ -180,7 +208,7 @@
   // a drag must not count as a click on a clipping
   desk.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
   desk.addEventListener('dblclick', (e) => {
-    if (e.target.closest('.card, .tab, a, button')) return;
+    if (e.target.closest('.card, .tab, a, button, .ypin')) return;
     const r = desk.getBoundingClientRect(), ns = Math.min(MAXS, s * 1.8);
     const px = e.clientX - r.left, py = e.clientY - r.top;
     animateTo(ns, px - (px - tx) * (ns / s), py - (py - ty) * (ns / s), 400);
@@ -188,9 +216,11 @@
   $('#zIn').addEventListener('click', () => zoomBy(1.4));
   $('#zOut').addEventListener('click', () => zoomBy(1 / 1.4));
   $('#zFit').addEventListener('click', () => {
-    const ns = fitWhole(); animateTo(ns, (vw() - sw() * ns) / 2, (vh() - sh() * ns) / 2);
+    const b = contentBox(), ns = Math.max(minS(), Math.min(vw() / (b.w + 160), vh() / (b.h + 160)));
+    animateTo(ns, vw() / 2 - (b.x + b.w / 2) * ns, vh() / 2 - (b.y + b.h / 2) * ns);
   });
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('.dd.open')) { closeDDs(); return; }
     if (!$('#reader').hidden) { if (e.key === 'Escape') closeToFront(); return; }
     const k = e.key, step = 90;
     if (k === '+' || k === '=') zoomBy(1.3);
@@ -203,18 +233,12 @@
     }
   });
 
-  // narrow page on phones
-  function layout() {
-    const narrow = window.innerWidth < 700;
-    if (sheet.classList.contains('narrow') !== narrow) { sheet.classList.toggle('narrow', narrow); home(false); }
-    else clampView();
-  }
-  window.addEventListener('resize', layout);
+  window.addEventListener('resize', () => clampView());
 
   // first-visit hint
   const hint = $('#hint');
   function hideHint() { hint.classList.add('gone'); }
-  setTimeout(hideHint, 7000);
+  setTimeout(hideHint, 9000);
 
   // links that move the camera
   $$('[data-go]').forEach(a => a.addEventListener('click', (e) => {
@@ -294,7 +318,6 @@
     if (busy) return;
     const switching = current && !reader.hidden;
     current = key; renderPage(key); rpage.scrollTop = 0;
-    $$('#barLinks a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + key));
     if (switching) return;
     hideHint();
     reader.hidden = false; flapFront(key);
@@ -311,7 +334,6 @@
   function closeReader() {
     if (reader.hidden || busy) return;
     const key = current; current = null;
-    $$('#barLinks a').forEach(a => a.classList.remove('on'));
     if (reduce) { reader.hidden = true; return; }
     busy = true;
     flapFront(key); flap.style.display = ''; flap.classList.add('anim'); flap.getBoundingClientRect();
@@ -335,9 +357,114 @@
   }
   window.addEventListener('hashchange', route);
 
+  /* ---------------- yellow pins ----------------
+     Take a pin from the box, stick it into anything on the paper. Saved in this browser.
+     The "Pinned" plate in the bar lists them and flies you back. Click a stuck pin to take it out. */
+  const PIN_MAX = 10;
+  const SLOTS = [[13, 32], [31, 26], [50, 34], [69, 27], [87, 33], [20, 70], [39, 74], [58, 68], [77, 73], [94, 66]];
+  const pinbox = $('#pinbox'), tray = $('#tray');
+  let pins = [];
+  try { pins = JSON.parse(localStorage.getItem('maya-pins')) || []; } catch (e) {}
+  pins = pins.filter(p => p && p.id && $(`[data-pin="${p.t}"]`) && isFinite(p.x) && isFinite(p.y)).slice(0, PIN_MAX);
+  const savePins = () => { try { localStorage.setItem('maya-pins', JSON.stringify(pins)); } catch (e) {} };
+
+  function pinLabel(id) {
+    if (id === 'mast') return 'The Maya Times';
+    if (id === 'front') return t('head.a') + ' ' + t('head.b');
+    if (id === 'credits') return t('credits.link');
+    const h = $(`[data-pin="${id}"]`).querySelector('h3, h4');
+    return h ? h.textContent.trim() : id;
+  }
+  const pinTag = (id) => TOPICS[id] ? t('nav.' + id) : id === 'contact' ? t('nav.contact') : '';
+
+  function renderPins(fresh) {
+    $$('#sheet > .ypin').forEach(p => p.remove());
+    pins.forEach(p => {
+      const el = document.createElement('span');
+      el.className = 'ypin' + (p.id === fresh ? ' drop' : '');
+      el.dataset.id = p.id; el.title = t('pins.remove');
+      el.style.setProperty('--x', p.x + 'px'); el.style.setProperty('--y', p.y + 'px');
+      sheet.appendChild(el);
+    });
+    const left = PIN_MAX - pins.length;
+    tray.innerHTML = SLOTS.slice(0, left).map(([x, y], i) =>
+      `<span class="ypin" style="--x:${x}%; --y:${y}%; --r:${(i * 47) % 40 - 20}deg"></span>`).join('');
+    pinbox.classList.toggle('full', left === 0);
+    $('#pinHint').textContent = left ? t('pins.hint') : t('pins.empty');
+    $('#pinned').hidden = !pins.length;
+    $('#pinCount').textContent = pins.length;
+    $('#pinnedList').innerHTML = pins.map(p => `<li><button data-fly="${p.id}"><i class="ydot"></i><span>${esc(pinLabel(p.t))}</span><small>${esc(pinTag(p.t))}</small></button>` +
+      `<button class="x" data-unpin="${p.id}" title="${esc(t('pins.remove'))}" aria-label="${esc(t('pins.remove'))}">×</button></li>`).join('');
+  }
+  const pinEl = (id) => $(`#sheet > .ypin[data-id="${id}"]`);
+  const toSheet = (x, y) => { const d = desk.getBoundingClientRect(); return { x: (x - d.left - tx) / s, y: (y - d.top - ty) / s }; };
+  function targetAt(x, y) {
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (el.closest('.bar, .pinbox, .zoom, .reader')) return null;
+      const it = el.closest('[data-pin]');
+      if (it) return it;
+    }
+    return null;
+  }
+  const inside = (el, e) => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+
+  let pdrag = null;
+  function startPinDrag(e, fromId) {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault(); e.stopPropagation(); cancelAnimationFrame(anim); hideHint(); closeDDs();
+    const g = document.createElement('span'); g.className = 'ypin ghost'; document.body.appendChild(g);
+    pdrag = { g, fromId, x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId };
+    g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px';
+    if (fromId && pinEl(fromId)) pinEl(fromId).style.visibility = 'hidden';
+  }
+  tray.addEventListener('pointerdown', (e) => { if (e.target.closest('.ypin')) startPinDrag(e, null); });
+  sheet.addEventListener('pointerdown', (e) => { const p = e.target.closest('.ypin'); if (p) startPinDrag(e, p.dataset.id); });
+  window.addEventListener('pointermove', (e) => {
+    if (!pdrag || e.pointerId !== pdrag.pid) return;
+    pdrag.g.style.left = e.clientX + 'px'; pdrag.g.style.top = e.clientY + 'px';
+    if (!pdrag.moved && Math.hypot(e.clientX - pdrag.x, e.clientY - pdrag.y) > 5) pdrag.moved = true;
+    pinbox.classList.toggle('over', !!pdrag.fromId && inside(pinbox, e));
+    desk.classList.toggle('aiming', !!targetAt(e.clientX, e.clientY));
+  });
+  function endPinDrag(e) {
+    if (!pdrag || e.pointerId !== pdrag.pid) return;
+    const d = pdrag; pdrag = null;
+    d.g.remove(); pinbox.classList.remove('over'); desk.classList.remove('aiming');
+    if (!d.moved) {
+      if (d.fromId) { pins = pins.filter(p => p.id !== d.fromId); savePins(); renderPins(); }   // click = take it out
+      else { pinbox.classList.remove('nudge'); void pinbox.offsetWidth; pinbox.classList.add('nudge'); }
+      return;
+    }
+    if (d.fromId) pins = pins.filter(p => p.id !== d.fromId);
+    const target = e.type === 'pointerup' && targetAt(e.clientX, e.clientY);
+    let fresh = null;
+    if (target && pins.length < PIN_MAX) {
+      const p = toSheet(e.clientX, e.clientY);
+      fresh = 'p' + Date.now().toString(36);
+      pins.push({ id: fresh, t: target.dataset.pin, x: Math.round(p.x), y: Math.round(p.y) });
+    }
+    savePins(); renderPins(fresh);
+  }
+  window.addEventListener('pointerup', endPinDrag);
+  window.addEventListener('pointercancel', endPinDrag);
+
+  function flyToPin(id) {
+    const p = pins.find(q => q.id === id); if (!p) return;
+    const go = () => {
+      flyTo($(`[data-pin="${p.t}"]`));
+      setTimeout(() => { const el = pinEl(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } }, 650);
+    };
+    if (!reader.hidden) { closeToFront(); setTimeout(go, 1450); } else go();
+  }
+  $('#pinnedList').addEventListener('click', (e) => {
+    const f = e.target.closest('[data-fly]'), x = e.target.closest('[data-unpin]');
+    if (x) { pins = pins.filter(p => p.id !== x.dataset.unpin); savePins(); renderPins(); if (!pins.length) closeDDs(); return; }
+    if (f) { closeDDs(); flyToPin(f.dataset.fly); }
+  });
+
   /* ---------------- start ---------------- */
   applyLang();
-  layout(); home(false);
+  home(false);
   window.addEventListener('load', () => { clampView(); });
   if (document.fonts) document.fonts.ready.then(() => clampView());
   route();
